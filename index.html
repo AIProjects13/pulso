@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0f13">
+  <meta name="color-scheme" content="dark">
+  <title>Pulso</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ============ PANTALLA 1: CONFIGURACIÓN ============ -->
+  <main id="setup" class="setup">
+    <header class="top">
+      <h1>Pulso</h1>
+      <p class="sub">Nada se guarda. Al cerrar, todo se borra.</p>
+    </header>
+
+    <p id="noVibrate" class="warn" hidden>
+      Este navegador no puede vibrar. Usa Chrome en Android.
+    </p>
+
+    <!-- Patrón -->
+    <section class="card">
+      <h2>Patrón</h2>
+      <div id="patterns" class="chips" role="radiogroup" aria-label="Patrón de vibración">
+        <!-- Se llena desde app.js -->
+      </div>
+    </section>
+
+    <!-- Intensidad y velocidad -->
+    <section class="card">
+      <h2>Nivel</h2>
+      <label class="slider">
+        <span>Intensidad <output id="intOut">60 %</output></span>
+        <input id="intensity" type="range" min="10" max="100" step="5" value="60">
+      </label>
+      <label class="slider">
+        <span>Velocidad <output id="spdOut">3</output></span>
+        <input id="speed" type="range" min="1" max="5" step="1" value="3">
+      </label>
+    </section>
+
+    <!-- Modo progresivo -->
+    <section class="card">
+      <label class="switch">
+        <input id="progOn" type="checkbox">
+        <span>Modo progresivo <small>sube solo con el tiempo</small></span>
+      </label>
+
+      <div id="progBox" class="prog" hidden>
+        <p class="hint">Empieza con el nivel de arriba y llega a este:</p>
+        <label class="slider">
+          <span>Intensidad final <output id="intEndOut">100 %</output></span>
+          <input id="intensityEnd" type="range" min="10" max="100" step="5" value="100">
+        </label>
+        <label class="slider">
+          <span>Velocidad final <output id="spdEndOut">5</output></span>
+          <input id="speedEnd" type="range" min="1" max="5" step="1" value="5">
+        </label>
+        <label class="slider">
+          <span>Llegar al final en <output id="rampOut">10 min</output></span>
+          <input id="ramp" type="range" min="1" max="60" step="1" value="10">
+        </label>
+      </div>
+    </section>
+
+    <!-- Duración y código -->
+    <section class="card">
+      <h2>Sesión</h2>
+      <label class="slider">
+        <span>Duración total <output id="durOut">20 min</output></span>
+        <input id="duration" type="range" min="1" max="90" step="1" value="20">
+      </label>
+
+      <label class="pin-field">
+        <span>Código de desbloqueo (4 dígitos)</span>
+        <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="••••">
+      </label>
+      <p id="pinError" class="error" hidden>Escribe un código de 4 números.</p>
+    </section>
+
+    <div class="actions">
+      <button id="testBtn" class="btn ghost" type="button">Probar 5 s</button>
+      <button id="startBtn" class="btn primary" type="button">Iniciar y bloquear</button>
+    </div>
+
+    <details class="card help">
+      <summary>Cómo desbloquear</summary>
+      <ol>
+        <li>Mantén presionada la <b>esquina superior izquierda</b> 3 segundos.</li>
+        <li>Aparece el teclado: escribe tu código para abrir los controles.</li>
+        <li><b>Pausa de emergencia:</b> en ese mismo teclado hay un botón que detiene la vibración sin código (la pantalla sigue bloqueada).</li>
+      </ol>
+      <p class="hint">Consejo: activa <b>No molestar</b> y la función <b>Fijar aplicación</b> de Android para que nadie pueda salir de la página.</p>
+    </details>
+  </main>
+
+  <!-- ============ PANTALLA 2: BLOQUEO (modo bolsillo) ============ -->
+  <div id="lock" class="lock" hidden>
+    <!-- Zona invisible para mantener presionado -->
+    <div id="holdZone" class="hold-zone" aria-label="Mantener para desbloquear">
+      <svg class="ring" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="17"></circle>
+      </svg>
+    </div>
+
+    <!-- Teclado del código -->
+    <div id="pinPad" class="pinpad" hidden>
+      <div id="pinDots" class="dots" aria-live="polite"><i></i><i></i><i></i><i></i></div>
+      <div class="keys">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" data-k="back" aria-label="Borrar">⌫</button><button type="button" data-k="0">0</button><button type="button" data-k="close" aria-label="Cerrar">✕</button>
+      </div>
+      <button id="panicBtn" type="button" class="btn danger">Pausa de emergencia</button>
+    </div>
+
+    <!-- Controles (después del código correcto) -->
+    <div id="controls" class="controls" hidden>
+      <p id="status" class="status">—</p>
+      <p id="levelInfo" class="level">—</p>
+
+      <div class="grid2">
+        <button id="pauseBtn" type="button" class="btn">Pausar</button>
+        <button id="holdBtn" type="button" class="btn">Mantener nivel</button>
+        <button id="stepUpBtn" type="button" class="btn">Subir un escalón</button>
+        <button id="stepDownBtn" type="button" class="btn">Bajar un escalón</button>
+      </div>
+
+      <button id="relockBtn" type="button" class="btn primary">Volver a bloquear</button>
+      <button id="endBtn" type="button" class="btn danger">Terminar sesión</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
